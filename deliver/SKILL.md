@@ -57,7 +57,7 @@ read task -> [handson: plan + approval] -> implement (subagent) -> /review (suba
 - No tests that need a live DB: skip them and say so in the report.
 - If the feature needs schema changes: **write migration files only** (hand-write the SQL, or use a CLI command that only creates an empty file such as `supabase migration new <name>`). Hand-edit generated types to match. Follow repo migration conventions (naming, RLS, required trailing statements, docs).
 
-**Destructive** - no `git reset --hard`, `git clean`, `git checkout -- .`, `git stash`, `git push --force` (see make-pr-green for the one allowed exception), `git branch -D`, `rm -rf` outside files you created, dropping/truncating anything, `--no-verify`. Never touch the user's main checkout or anything outside WORKTREE (apart from the temp files and sibling worktree path this skill creates).
+**Destructive** - no `git reset --hard`, `git clean`, `git checkout -- .`, `git stash`, `git push --force` (see make-pr-green for the one allowed exception), `git branch -D`, `rm -rf` outside files you created, dropping/truncating anything, `--no-verify`. Never touch the user's main checkout or anything outside WORKTREE (apart from the temp files, the `<repo-root>/.worktrees/` worktree path, and adding `.worktrees/` to `$(git rev-parse --git-common-dir)/info/exclude` if needed that this skill creates).
 
 **Other:** no dev servers or long-running watch processes unless the repo's instructions explicitly allow them; never commit secrets, `.env*`, or credentials; never log secrets.
 
@@ -73,11 +73,12 @@ read task -> [handson: plan + approval] -> implement (subagent) -> /review (suba
    - Read the full content and metadata: description, acceptance criteria, status/priority/labels, and comments (they often refine requirements). Follow linked items that look like specs, designs, parent/epic or subtasks - depth 1, at most 5 items.
    **Plain-text requests:** skip this step.
 2. Distill: **title, goal, acceptance criteria, constraints, out-of-scope** (for plain text, derive them from the request; keep them faithful, do not invent requirements). No discernible feature or change request: hard blocker.
-3. `git rev-parse --show-toplevel`, `gh auth status`, `gh repo view --json nameWithOwner,defaultBranchRef`. Record the default branch.
+3. `git rev-parse --show-toplevel` (call this `<repo-root>`), `gh auth status`, `gh repo view --json nameWithOwner,defaultBranchRef`. Record `<repo-root>` and the default branch.
 4. **Create an isolated worktree - always.** Never switch branches, edit, stage or commit in the user's main checkout: it may be on another branch or dirty, and other agents may be running `/deliver` on the same repo at the same time.
    - `git fetch origin`
-   - Pick `<slug>` (short, kebab-case, from the task title). Make it unique: if `git branch --list feat/<slug>`, `git ls-remote --heads origin feat/<slug>`, or the path below already exists, append `-2`, `-3`, ... until none do.
-   - `git worktree add --detach <repo-parent-dir>/<repo>-wt-<slug> origin/<default>` (detached at the up-to-date default branch). Call this path **WORKTREE**.
+   - Pick `<slug>` (short, kebab-case, from the task title). Make it unique: if `git branch --list feat/<slug>`, `git ls-remote --heads origin feat/<slug>`, or `<repo-root>/.worktrees/<slug>` already exists, append `-2`, `-3`, ... until none do.
+   - Ensure `.worktrees/` is ignored before running `git worktree add`: check `git -C <repo-root> check-ignore -q .worktrees`, and if not ignored, append `.worktrees/` to `$(git rev-parse --git-common-dir)/info/exclude` (so `git status` stays clean without modifying tracked `.gitignore`).
+   - `git worktree add --detach <repo-root>/.worktrees/<slug> origin/<default>` (detached at the up-to-date default branch). Call this path **WORKTREE**.
    - From now on run every command with WORKTREE as the working directory and pass it to every subagent as the repo path. Never run git or edits in the main checkout again. A fresh worktree is clean, so there is no baseline of pre-existing changes to protect.
 5. **handson:** go to Phase 0.5 now (plan from WORKTREE) and do step 6 only after the plan is approved. **handsoff:** do step 6 now.
 6. In WORKTREE: `git switch -c feat/<slug>` (or the repo's documented branch naming) and install dependencies with the repo's lockfile-respecting command (no database steps). Do not copy `.env*` or other secret files from the main checkout; if a check cannot run without them, skip it and report it under "Needs a human". If a handson plan is rejected or abandoned instead, run `git worktree remove <WORKTREE>` (no `--force`) and stop.
