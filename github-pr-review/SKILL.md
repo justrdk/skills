@@ -1,13 +1,13 @@
 ---
 name: github-pr-review
-description: Review a GitHub pull request from its link using the gh CLI - deep, exhaustive, affected-system review, optionally with extra context (text or a task link) - then report findings and ask whether to post the review on the PR. Use when given a GitHub PR link or number to review, or when the user asks for a PR review, code review of changes, or to summarize/diagnose changes before merge.
+description: Review a GitHub pull request from its link using the gh CLI - deep, exhaustive, affected-system review, optionally with extra context (text or a task link) - then automatically approve a clean PR or ask whether to post findings. Use when given a GitHub PR link or number to review, or when the user asks for a PR review, code review of changes, or to summarize/diagnose changes before merge.
 ---
 
 # GitHub PR Review
 
 Invocation: `/github-pr-review <github PR link or number> [extra context: text and/or a task link]`
 
-Read-only until the user says otherwise. You never edit code, push, approve, or post anything to GitHub without the explicit confirmation in step 7.
+Read-only until the review is complete. Never edit code or push. A completed review with zero findings is automatically posted as an approval under step 6; every other GitHub write still requires the explicit confirmation in step 7.
 
 ## Workflow
 
@@ -29,12 +29,18 @@ Read-only until the user says otherwise. You never edit code, push, approve, or 
    - Review from that checkout. Remove the worktree/temp clone at the end (`git worktree remove <worktree-path>` for a worktree, or remove `<temp dir>` for a temp clone). Never run `git stash`, `reset --hard`, `clean`, or touch the user's checkout.
 4. **Review** following the review standards below. Never run anything against a database; no dev servers. Read the repo's instruction files (AGENTS.md, CLAUDE.md, `.cursor/rules`, CONTRIBUTING) and check the PR against every explicit rule in them. Only after the independent review, fetch existing review threads, comments, and check results (`gh pr view <pr> --comments`, `gh api repos/<o>/<r>/pulls/<n>/comments`, `gh pr checks <pr>`) to calibrate; mark findings already raised by someone else instead of repeating them.
 5. **Report** in chat using the format below.
-6. **Ask whether to post.** Use AskQuestion with exactly these options:
+6. **Approve a clean PR immediately.** When the completed review has zero reported findings of any severity, including nits, do not ask for confirmation:
+   - A true external blocker that prevented a sufficiently complete review is not a clean review and must not be approved.
+   - Re-read the PR head first (`gh pr view <pr> --json headRefOid`). If it changed since the review, re-review the new changes and approve only if the updated head still has zero findings.
+   - Submit one review with `event: "APPROVE"`, a short human-readable summary, and no inline comments. Write JSON to a temp file outside the repo and run `gh api repos/<o>/<r>/pulls/<n>/reviews --method POST --input <file>`.
+   - If GitHub refuses the approval (for example, the authenticated user authored the PR), report the exact error; do not replace it with a comment unless the user asks.
+   - Report the approval URL and clean up temp files and the worktree. The workflow is complete; skip steps 7–8.
+7. **Ask whether to post findings.** When there is at least one finding, use AskQuestion with exactly these options:
    - Post the review to the PR (inline comments plus summary, as a plain comment review)
    - Post only a summary comment
    - Do not post
    Mention that "Other" can be used to drop or reword specific findings, or to explicitly request approve / request-changes. Never choose for the user and never post before they answer. Do not approve or request changes unless they explicitly ask.
-7. **Post (only if confirmed).** Draft each comment for a human reader: short, specific, states the problem and the suggested fix, no agent diary, no secrets.
+8. **Post findings (only if confirmed).** Draft each comment for a human reader: short, specific, states the problem and the suggested fix, no agent diary, no secrets.
    - Re-read the PR head first (`gh pr view <pr> --json headRefOid`). If it changed since the review, tell the user and re-check the affected findings before posting.
    - **One finding = one inline comment on the line where the issue lives** (a real review, comments visible on the Files changed tab). Anchor rules:
      - Use the exact line in the diff. Added/unchanged-context lines: `"side": "RIGHT"` with the line number in the head file. Removed lines: `"side": "LEFT"` with the base-file line number. Verify the line is inside a diff hunk before using it.
