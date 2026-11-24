@@ -51,7 +51,7 @@ Done = every actionable review comment is fixed or explicitly declined with a re
 2. **Evaluate.** No checks exist or all are `pass`/`skipping`: go to step D. Any `fail`/`cancel`: diagnose.
 3. **Diagnose each failure.** `gh run view <run-id> --log-failed` (run id is in the check link; save long output to a file and read the relevant tail). Read the workflow file to learn the exact command CI runs. Classify:
    - **Caused by this PR** (lint, types, tests, build, format, migration convention, i18n parity, docs checks...): reproduce locally with the *same command* CI uses, fix the root cause, re-run until it passes.
-   - **Merge conflict / out-of-date base** (`gh pr view --json mergeable,mergeStateStatus`): `git fetch origin && git merge origin/<base>`; resolve conflicts only when the correct resolution is unambiguous from both sides' intent; re-run verification. If not clear, `git merge --abort` and report.
+   - **Merge conflict / out-of-date base** (`gh pr view --json baseRefName,mergeable,mergeStateStatus` - re-read `baseRefName` each round in case a stacked parent PR merged and GitHub retargeted this PR): `git fetch origin && git merge origin/<baseRefName>`; resolve conflicts only when the correct resolution is unambiguous from both sides' intent; re-run verification. If not clear, `git merge --abort` and report.
    - **Flaky/infrastructure** (network timeout, runner failure, fails on base too, passes on rerun): `gh run rerun <run-id> --failed` once per check. A second identical failure counts as real.
    - **Not fixable by you** (needs secrets, external service, paid quota, a required human action or migration run): do not hack around it; record it as blocked.
 
@@ -63,9 +63,9 @@ Stop and report if the **same failure signature** (same check, same error) appea
 
 ### D. Final readiness check
 
-Re-read fresh: `gh pr view <pr> --json isDraft,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup` and re-collect review feedback (A.1).
+Re-read fresh: `gh pr view <pr> --json baseRefName,isDraft,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup` and re-collect review feedback (A.1).
 - No unaddressed actionable feedback (everything fixed, or recorded as invalid/needs-human).
-- Checks all pass/skipped, `mergeable` is not `CONFLICTING`, `isDraft` false. `mergeStateStatus` `CLEAN`, or `BLOCKED` solely because a human review/approval is required, counts as ready; `BEHIND` -> merge base in and loop; `DIRTY` -> conflicts, handle as above.
+- Checks all pass/skipped, `mergeable` is not `CONFLICTING`, `isDraft` false. `mergeStateStatus` `CLEAN`, or `BLOCKED` solely because a human review/approval is required, counts as ready; `BEHIND` -> merge `origin/<baseRefName>` in and loop; `DIRTY` -> conflicts, handle as above.
 - A draft stays a draft; report it.
 - `reviewDecision` of `CHANGES_REQUESTED` after pushing fixes is expected until the reviewer re-reviews: not a failure, but mention it.
 
