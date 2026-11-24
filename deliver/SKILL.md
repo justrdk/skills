@@ -35,14 +35,15 @@ read task -> [handson: plan + approval] -> implement (subagent) -> /review (suba
 | Role | Task `model` slug |
 |---|---|
 | planner (handson only) | you, the chat's own model - no subagent |
-| implementer | `claude-sonnet-5-5-high` |
-| fixer (one per finding) | `claude-sonnet-5-5-high` |
-| reviewer | `gpt-5.6-sol-high` |
-| make-pr-green | `claude-sonnet-5-5-high` |
+| explorer (handson only) | `gemini-4-neon-xhigh` |
+| implementer | `gemini-4-neon-xhigh` |
+| fixer (one per finding) | `gemini-4-neon-xhigh` |
+| reviewer | `claude-opus-5-5-high` |
+| make-pr-green | `gemini-4-neon-xhigh` |
 
 - Pass the slug as the `model` parameter on **every** subagent spawn. The reviewer must be a different model than the one that wrote the code.
 - If a slug is rejected as invalid/unavailable, retry that spawn once with `model` omitted (it inherits yours) and record `model fallback: <role>` in the final report.
-- **Keep your own context small** (token budget). Outside planning you do not read the codebase or docs. While planning, read only what the plan needs: use `explore` subagents (model `claude-sonnet-5-5-high`) for broad searches and read just the key files yourself. Never paste full diffs, logs or file contents into prompts; pass paths, IDs, the distilled task and the plan.
+- **Keep your own context small** (token budget). Outside planning you do not read the codebase or docs. While planning, read only what the plan needs: use `explore` subagents (explorer model) for broad searches and read just the key files yourself. Never paste full diffs, logs or file contents into prompts; pass paths, IDs, the distilled task and the plan.
 
 ## Execution rules (non-negotiable, both modes, everything after plan approval)
 
