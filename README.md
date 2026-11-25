@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./assets/rubick-banner.jpg" alt="rubick — agent skills CLI for Cursor and Claude Code" width="760" />
+</p>
+
 # rubick
 
 Interactive CLI to set up the GitHub CLI (`gh`) and install agent skills for **Cursor** and **Claude Code**.

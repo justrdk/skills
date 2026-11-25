@@ -1,0 +1,4 @@
+assets/
+.worktrees/
+.DS_Store
+*.tgz
