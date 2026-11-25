@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="./assets/rubick-banner.jpg" alt="rubick — agent skills CLI for Cursor and Claude Code" width="760" />
+  <img src="./assets/rubick-banner.jpg" alt="rubick — agent skills CLI for Cursor, Claude Code and Antigravity" width="760" />
 </p>
 
 # rubick
 
-Interactive CLI to set up the GitHub CLI (`gh`) and install agent skills for **Cursor** and **Claude Code**.
+Interactive CLI to set up the GitHub CLI (`gh`) and install agent skills for **Cursor**, **Claude Code** and **Antigravity** (desktop + `agy` CLI).
 
 ## Quick start
 
@@ -18,7 +18,7 @@ rubick
 ## Menu options
 
 - **`setup-user`** — checks that `gh` is installed (offering Homebrew/winget install when missing) and authenticates your GitHub account via `gh auth login`.
-- **`install skills`** — choose **Cursor** (`~/.cursor/skills`), **Claude** (`~/.claude/skills`), or **Both**, select the skills you want, and install or update them.
+- **`install skills`** — choose any of **Cursor** (`~/.cursor/skills`), **Claude** (`~/.claude/skills`) and **Antigravity** (`~/.gemini/config/skills`, shared by the desktop app and the `agy` CLI), select the skills you want, and install or update them.
 
 ## Included skills
 

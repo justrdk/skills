@@ -1,7 +1,7 @@
 {
   "name": "rubick-ai",
   "version": "0.1.0",
-  "description": "Interactive CLI to set up GitHub CLI and install agent skills for Cursor and Claude Code",
+  "description": "Interactive CLI to set up GitHub CLI and install agent skills for Cursor, Claude Code and Antigravity",
   "type": "module",
   "bin": {
     "rubick": "./bin/rubick.mjs"
@@ -17,6 +17,7 @@
     "cursor",
     "claude",
     "claude-code",
+    "antigravity",
     "skills",
     "ai-agents",
     "cli"

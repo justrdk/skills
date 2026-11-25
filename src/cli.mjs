@@ -27,7 +27,7 @@ function printHelp(version) {
 Usage:
   rubick                Launch interactive menu
   rubick setup-user     Check and authenticate GitHub CLI (gh)
-  rubick install        Select Cursor/Claude and install skills
+  rubick install        Select Cursor/Claude/Antigravity and install skills
   rubick --version      Print version
   rubick --help         Show this help
 `);
@@ -40,21 +40,23 @@ async function runInstallSkillsFlow() {
     return;
   }
 
-  const targetChoice = await p.select({
-    message: 'Install skills for:',
+  const targets = await p.multiselect({
+    message: 'Install skills for (space to toggle, enter to confirm):',
     options: [
       { value: 'cursor', label: 'Cursor', hint: '~/.cursor/skills' },
       { value: 'claude', label: 'Claude', hint: '~/.claude/skills' },
-      { value: 'both', label: 'Both (Cursor + Claude)', hint: '~/.cursor/skills & ~/.claude/skills' },
-      { value: 'back', label: 'Back' },
+      {
+        value: 'antigravity',
+        label: 'Antigravity (desktop + CLI)',
+        hint: '~/.gemini/config/skills',
+      },
     ],
+    required: true,
   });
 
-  if (p.isCancel(targetChoice) || targetChoice === 'back') {
+  if (p.isCancel(targets)) {
     return;
   }
-
-  const targets = targetChoice === 'both' ? ['cursor', 'claude'] : [targetChoice];
 
   const selectedSkillIds = await p.multiselect({
     message: 'Select skills to install (space to toggle, a to toggle all, enter to confirm):',
@@ -94,11 +96,11 @@ async function runInstallSkillsFlow() {
         : r.status === 'updated'
           ? pc.yellow('updated')
           : pc.green('installed');
-    return `${pc.bold(r.target.padEnd(6))}  ${r.skillId.padEnd(18)} ${badge}  ${pc.dim(r.destDir)}`;
+    return `${pc.bold(r.target.padEnd(11))}  ${r.skillId.padEnd(18)} ${badge}  ${pc.dim(r.destDir)}`;
   });
 
   p.note(lines.join('\n'), 'Installed skills');
-  p.log.success('Skills ready. Start a new session (or restart Cursor/Claude) if they do not appear right away.');
+  p.log.success('Skills ready. Start a new session (or restart Cursor/Claude/Antigravity) if they do not appear right away.');
 }
 
 export async function runCli(args = []) {
@@ -148,7 +150,7 @@ export async function runCli(args = []) {
         {
           value: 'install-skills',
           label: 'install skills',
-          hint: 'Select Cursor or Claude, pick skills, and install',
+          hint: 'Select Cursor, Claude and/or Antigravity, pick skills, and install',
         },
         {
           value: 'exit',

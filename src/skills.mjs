@@ -14,6 +14,8 @@ export function getTargetDir(target) {
   const home = os.homedir();
   if (target === 'cursor') return path.join(home, '.cursor', 'skills');
   if (target === 'claude') return path.join(home, '.claude', 'skills');
+  // Global Antigravity customizations dir, shared by the desktop app and the agy CLI.
+  if (target === 'antigravity') return path.join(home, '.gemini', 'config', 'skills');
   throw new Error(`Unknown target: ${target}`);
 }
 
@@ -96,6 +98,106 @@ export function transformForClaude(content) {
   return out;
 }
 
+// Antigravity subagents accept only `inherit | flash_lite | flash | pro` as `Model`.
+// Explorer uses `flash` for fast read-only search; writers/CI run on `pro`;
+// reviewer uses `inherit` (fresh context; cross-model when chat isn't `pro`).
+const ANTIGRAVITY_ROLE_MODELS = {
+  explorer: 'flash',
+  reviewer: 'inherit',
+};
+const ANTIGRAVITY_DEFAULT_MODEL = 'pro';
+
+export function transformForAntigravity(content) {
+  let out = content.replaceAll('~/.cursor/skills/', '~/.gemini/config/skills/');
+  out = out.replaceAll('AGENTS.md, CLAUDE.md,', 'AGENTS.md, GEMINI.md, CLAUDE.md,');
+  out = out.replaceAll('`.cursor/rules`', '`.agents/rules`, `.cursor/rules`');
+  out = out.replaceAll('CLAUDE.md, .cursor/rules,', 'CLAUDE.md, .agents/rules, .cursor/rules,');
+
+  // Model table.
+  out = out.replace(
+    /^\|\s*(explorer[^|]*|implementer|fixer[^|]*|reviewer|make-pr-green)\s*\|\s*`[^`]+`\s*\|$/gm,
+    (_line, role) => {
+      const trimmed = role.trim();
+      const roleKey = trimmed.split(/\s+/)[0];
+      const model = ANTIGRAVITY_ROLE_MODELS[roleKey] ?? ANTIGRAVITY_DEFAULT_MODEL;
+      return `| ${trimmed} | \`${model}\` |`;
+    }
+  );
+  out = out.replaceAll('| Role | Task `model` slug |', '| Role | `invoke_subagent` `Model` |');
+  out = out.replace(
+    /^- Pass the slug as the `model` parameter on \*\*every\*\* subagent spawn\. The reviewer must be a different model than the one that wrote the code\.$/m,
+    '- Pass the value as the `Model` parameter of `invoke_subagent` on **every** subagent spawn. Prefer a different model for the reviewer than the one that wrote the code when available (`inherit` gives cross-model review when your chat is not `pro`; if your chat is already `pro`, keep `inherit` rather than downgrading the reviewer to `flash`, relying on its fresh independent context).'
+  );
+  out = out.replace(
+    /If a slug is rejected as invalid\/unavailable, retry that spawn once with `model` omitted \(it inherits yours\)/g,
+    'If a model is rejected as invalid/unavailable, retry that spawn once with `Model: inherit`'
+  );
+
+  // Subagents.
+  out = out.replace(
+    /`Task` subagent \(`generalPurpose`, ([^,)]+?) model(, foreground)?(, [^)]*)?\)/g,
+    (_m, role, foreground, rest = '') =>
+      `\`invoke_subagent\` (TypeName \`self\`, ${role} model${rest}${foreground ? '; wait for its completion message' : ''})`
+  );
+  out = out.replaceAll(
+    'use `explore` subagents (explorer model)',
+    'use `research` subagents (`invoke_subagent` TypeName `research`, explorer model)'
+  );
+  out = out.replaceAll(
+    'use `explore` subagents',
+    'use `research` subagents (`invoke_subagent` TypeName `research`, `Model: flash`)'
+  );
+
+  // Questions, MCP discovery, web fetch.
+  out = out.replace(/\bAskQuestion\b/g, '`ask_question`');
+  out = out.replace(
+    /Call `GetDynamicTools` with a pattern built from the service name and host \(e\.g\. `notion`, `jira\|atlassian`, `linear`\), or with no arguments to list the catalog\. Read the matching tool schemas,/g,
+    'Check your tool list for MCP tools whose names match the service name and host (e.g. `notion`, `jira|atlassian`, `linear`). Read the matching tool schemas,'
+  );
+  out = out.replace(
+    /find a connected MCP namespace for it with `GetDynamicTools` \(search by service name\/host\)/g,
+    'find connected MCP tools for it in your tool list (match by service name/host)'
+  );
+  out = out.replaceAll(
+    'If the namespace reports it needs authentication, call its `mcp_auth` once, then retry.',
+    'If an MCP server reports it needs authentication, note that it needs auth in Antigravity MCP settings and fall back to the next method below.'
+  );
+  out = out.replaceAll(
+    '; if it needs authentication, call its `mcp_auth` once and retry.',
+    '; if it needs authentication, note that it needs auth in Antigravity MCP settings and fall back to the next method.'
+  );
+  out = out.replaceAll('`WebFetch` the URL', 'fetch the URL with an available web/URL tool (or `curl -sL`)');
+  out = out.replaceAll('`WebFetch`', 'a web/URL fetch tool');
+
+  // Dependency wait (deliver): no cursor-subscriptions MCP; use native `schedule` (no shell `sleep`).
+  out = out.replace(
+    /^(\s*)1\. \*\*`cursor-subscriptions` MCP\*\*.*$/m,
+    '$11. **Webhook subscriptions:** not available in Antigravity; skip this and rely on the scheduled check below.'
+  );
+  out = out.replace(
+    /^(\s*)2\. \*\*Quiet `gh` fallback\/timeout watcher\*\*.*$/m,
+    '$12. **Scheduled `gh` watcher** (guarantees periodic checks and a wake at the 4h deadline without using shell `sleep`): call `schedule` once with `CronExpression: "*/2 * * * *"`, `MaxIterations: 120` (or fewer to match `<remaining>`), and a concise `Prompt` naming the dependency(ies) and `<wait_deadline>` (leave `IsDaemon` unset/false). Record its TaskId.'
+  );
+  out = out.replaceAll(
+    'call `list_subscriptions` and `unsubscribe` every active subscription from this wait, and if the shell watcher is still running, kill its `pid` and call `AwaitShell` (`block_until_ms: 0`, `shell_id`) to consume its exit notification.',
+    'if the scheduled watcher is still active, cancel it with `manage_task` (`kill`, its TaskId).'
+  );
+  out = out.replaceAll(
+    'keep active subscriptions, re-arm the background shell watcher only if it exited',
+    'keep the active schedule (re-arm it only if it finished/stopped)'
+  );
+
+  out = out.replaceAll(' (e.g. an unrelated repo PR triggered the subscription)', '');
+
+  // Waiting on CI (make-pr-green).
+  out = out.replaceAll(
+    'in the background and poll with AwaitShell',
+    'as a background `run_command` (`WaitMsBeforeAsync: 500`, `NotificationTimeoutSeconds: 1800`) and wait for its notification (check progress with `manage_task` `status`)'
+  );
+
+  return out;
+}
+
 function pathExistsOrSymlink(targetPath) {
   try {
     return fs.lstatSync(targetPath);
@@ -168,10 +270,16 @@ export function installSkills({ targets, selectedSkillIds, allSkills, baseDirs =
 
       fs.cpSync(skill.srcDir, destDir, { recursive: true });
 
-      if (target === 'claude') {
+      const transform =
+        target === 'claude'
+          ? transformForClaude
+          : target === 'antigravity'
+            ? transformForAntigravity
+            : null;
+      if (transform) {
         const destSkillMd = path.join(destDir, 'SKILL.md');
         const raw = fs.readFileSync(destSkillMd, 'utf8');
-        fs.writeFileSync(destSkillMd, transformForClaude(raw), 'utf8');
+        fs.writeFileSync(destSkillMd, transform(raw), 'utf8');
       }
 
       results.push({
