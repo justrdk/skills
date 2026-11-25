@@ -35,7 +35,7 @@ read task -> resolve deps [wait <=4h if needed; stack on open dep PR] -> [handso
 | Role | Task `model` slug |
 |---|---|
 | planner (handson only) | you, the chat's own model - no subagent |
-| explorer (handson only) | `gemini-4-neon-xhigh` |
+| explorer (handson only) | `gemini-4-hydrogen-high` |
 | implementer | `gemini-4-neon-xhigh` |
 | fixer (one per finding) | `gemini-4-neon-xhigh` |
 | reviewer | `claude-opus-5-5-high` |
