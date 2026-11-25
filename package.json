@@ -1,0 +1,29 @@
+{
+  "name": "rubick-ai",
+  "version": "0.1.0",
+  "description": "Interactive CLI to set up GitHub CLI and install agent skills for Cursor and Claude Code",
+  "type": "module",
+  "bin": {
+    "rubick": "./bin/rubick.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/justrdk/skills.git"
+  },
+  "keywords": [
+    "cursor",
+    "claude",
+    "claude-code",
+    "skills",
+    "ai-agents",
+    "cli"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@clack/prompts": "^0.10.1",
+    "picocolors": "^1.1.1"
+  }
+}
