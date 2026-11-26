@@ -39,7 +39,8 @@ read task -> resolve deps [wait <=4h if needed; stack on open dep PR] -> [handso
 | planner (handson only) | you, the chat's own model - no subagent |
 | explorer (handson only) | `gemini-4-hydrogen-high` |
 | implementer | `gemini-4-neon-xhigh` |
-| fixer (one per finding) | `gemini-4-neon-xhigh` |
+| fixer (S findings) | `gemini-4-hydrogen-high` |
+| fixer (M+ findings / retries) | `gemini-4-neon-xhigh` |
 | reviewer | `claude-opus-5-5-high` |
 | make-pr-green | `gemini-4-neon-xhigh` |
 
@@ -178,7 +179,7 @@ Report only; do not edit files.
    - `M` (a few files or needs new tests) -> do it only if it reduces correctness/robustness risk; skip pure polish.
    - `L` (refactor, cross-cutting, new abstraction, schema change) -> ignore.
    Record every ignored optional with a one-line reason; it goes in the final report as **ignored**.
-3. One finding = one `Task` subagent (`generalPurpose`, fixer model). Run independent ones in parallel (max ~4 at once). If two findings list overlapping files, run those sequentially. Subagent prompt:
+3. One finding = one `Task` subagent (`generalPurpose`, fixer model). Use `fixer (S findings)` for `S`-effort findings and `fixer (M+ findings / retries)` for `M`/`L` findings; if an `S`-finding fixer fails verification or returns `blocked`, retry it once with `fixer (M+ findings / retries)` before logging it as unresolved. Run independent ones in parallel (max ~4 at once). If two findings list overlapping files, run those sequentially. Subagent prompt:
 
 ```
 You are fixing exactly one review finding in the git worktree <WORKTREE absolute path> on branch <branch>. Run every command with that directory as the working directory; never touch any other checkout.
@@ -195,7 +196,7 @@ NOTES: <anything the orchestrator must know, max 3 lines>
 ```
 
 4. Collect reports. `not-reproducible` with credible evidence -> accept and log. `blocked` -> log it as unresolved.
-5. Re-run local verification across the whole change (run the repo's lint/typecheck/test commands; read only failures). If integration breakage appears, spawn one more fixer subagent for it rather than editing yourself.
+5. Re-run local verification across the whole change (run the repo's lint/typecheck/test commands; read only failures). If integration breakage appears, spawn one more fixer subagent (`fixer (M+ findings / retries)` model) for it rather than editing yourself.
 6. **Re-review once**: run Phase 3 again scoped to the fix delta plus anything it affects (say so in the prompt and pass prior finding IDs so they are not re-reported). Triage and fix as above. **Maximum 2 review rounds total.** Any should-fix still open after that is reported as unresolved - do not loop further.
 
 ## Phase 5 - Open the PR

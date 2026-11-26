@@ -100,10 +100,11 @@ export function transformForClaude(content) {
 }
 
 // Antigravity subagents accept only `inherit | flash_lite | flash | pro` as `Model`.
-// Explorer uses `flash` for fast read-only search; writers/CI run on `pro`;
+// Explorer and S-effort fixers use `flash` for fast execution; writers/M+ fixers/CI run on `pro`;
 // reviewer uses `inherit` (fresh context; cross-model when chat isn't `pro`).
 const ANTIGRAVITY_ROLE_MODELS = {
   explorer: 'flash',
+  'fixer (S findings)': 'flash',
   reviewer: 'inherit',
 };
 const ANTIGRAVITY_DEFAULT_MODEL = 'pro';
@@ -124,7 +125,10 @@ export function transformForAntigravity(content) {
     (_line, role) => {
       const trimmed = role.trim();
       const roleKey = trimmed.split(/\s+/)[0];
-      const model = ANTIGRAVITY_ROLE_MODELS[roleKey] ?? ANTIGRAVITY_DEFAULT_MODEL;
+      const model =
+        ANTIGRAVITY_ROLE_MODELS[trimmed] ??
+        ANTIGRAVITY_ROLE_MODELS[roleKey] ??
+        ANTIGRAVITY_DEFAULT_MODEL;
       return `| ${trimmed} | \`${model}\` |`;
     }
   );
