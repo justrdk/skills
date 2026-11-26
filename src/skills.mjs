@@ -75,7 +75,8 @@ export function isSkillInstalled(skillId, target, baseDirs = null) {
 }
 
 export function transformForClaude(content) {
-  let out = content.replaceAll('~/.cursor/skills/', '~/.claude/skills/');
+  let out = content.replace(/^> \*\*Cursor-only copy:\*\*[^\n]*\r?\n(?:\r?\n)?/m, '');
+  out = out.replaceAll('~/.cursor/skills/', '~/.claude/skills/');
 
   out = out.replace(
     /^\|\s*(explorer[^|]*|implementer|fixer[^|]*|reviewer|make-pr-green)\s*\|\s*`[^`]+`\s*\|$/gm,
@@ -108,7 +109,11 @@ const ANTIGRAVITY_ROLE_MODELS = {
 const ANTIGRAVITY_DEFAULT_MODEL = 'pro';
 
 export function transformForAntigravity(content) {
-  let out = content.replaceAll('~/.cursor/skills/', '~/.gemini/config/skills/');
+  // Strip Cursor-only runtime redirect and `disable-model-invocation` so Antigravity
+  // (including harnesses like t3code that pass `/deliver` as text) lists the skill natively.
+  let out = content.replace(/^> \*\*Cursor-only copy:\*\*[^\n]*\r?\n(?:\r?\n)?/m, '');
+  out = out.replace(/^disable-model-invocation:\s*true\r?\n/m, '');
+  out = out.replaceAll('~/.cursor/skills/', '~/.gemini/config/skills/');
   out = out.replaceAll('AGENTS.md, CLAUDE.md,', 'AGENTS.md, GEMINI.md, CLAUDE.md,');
   out = out.replaceAll('`.cursor/rules`', '`.agents/rules`, `.cursor/rules`');
   out = out.replaceAll('CLAUDE.md, .cursor/rules,', 'CLAUDE.md, .agents/rules, .cursor/rules,');
@@ -126,7 +131,7 @@ export function transformForAntigravity(content) {
   out = out.replaceAll('| Role | Task `model` slug |', '| Role | `invoke_subagent` `Model` |');
   out = out.replace(
     /^- Pass the slug as the `model` parameter on \*\*every\*\* subagent spawn\. The reviewer must be a different model than the one that wrote the code\.$/m,
-    '- Pass the value as the `Model` parameter of `invoke_subagent` on **every** subagent spawn. Prefer a different model for the reviewer than the one that wrote the code when available (`inherit` gives cross-model review when your chat is not `pro`; if your chat is already `pro`, keep `inherit` rather than downgrading the reviewer to `flash`, relying on its fresh independent context).'
+    '- Pass the value as the `Model` parameter of `invoke_subagent` on **every** subagent spawn. Prefer a different model for the reviewer than the one that wrote the code when available (`inherit` gives cross-model review when your chat is not `pro`; if your chat is already `pro`, keep `inherit` rather than downgrading the reviewer to `flash`, relying on its fresh independent context). Never shell out to external agent CLIs (`agent`, `cursor-agent`, `claude`, `codex`) to spawn subagents or reviews — always stay inside Antigravity via `invoke_subagent`.'
   );
   out = out.replace(
     /If a slug is rejected as invalid\/unavailable, retry that spawn once with `model` omitted \(it inherits yours\)/g,

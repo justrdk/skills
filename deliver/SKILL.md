@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Deliver
 
+> **Cursor-only copy:** If you are running in Antigravity (`invoke_subagent` tool), stop reading this file and read `~/.gemini/config/skills/deliver/SKILL.md` instead. If you are running in Claude Code (`Task` with `general-purpose`), read `~/.claude/skills/deliver/SKILL.md` instead.
+
 Invocation: `/deliver [handson|handsoff] <task link | plain-text request>`
 
 Output: an open GitHub PR whose CI is being driven green.
