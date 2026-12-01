@@ -38,11 +38,11 @@ read task -> resolve deps [wait <=4h if needed; stack on open dep PR] -> [handso
 |---|---|
 | planner (handson only) | you, the chat's own model - no subagent |
 | explorer (handson only) | `gemini-4-hydrogen-high` |
-| implementer | `gemini-4-neon-xhigh` |
+| implementer | `gemini-4-neon-high` |
 | fixer (S findings) | `gemini-4-hydrogen-high` |
-| fixer (M+ findings / retries) | `gemini-4-neon-xhigh` |
+| fixer (M+ findings / retries) | `claude-sonnet-5-5-high` |
 | reviewer | `claude-opus-5-5-high` |
-| make-pr-green | `gemini-4-neon-xhigh` |
+| make-pr-green | `gemini-4-hydrogen-high` |
 
 - Pass the slug as the `model` parameter on **every** subagent spawn. The reviewer must be a different model than the one that wrote the code.
 - If a slug is rejected as invalid/unavailable, retry that spawn once with `model` omitted (it inherits yours) and record `model fallback: <role>` in the final report.
