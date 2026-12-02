@@ -8,12 +8,23 @@ Interactive CLI to set up the GitHub CLI (`gh`) and install agent skills for **C
 
 ## Quick start
 
+Requires **Node.js `>= 18`**. Clone the repository, install dependencies, and run the CLI:
+
 ```sh
-npm install -g rubick-ai
-rubick
+git clone https://github.com/justrdk/skills.git
+cd skills
+npm install
+node ./bin/rubick.mjs
 ```
 
-*(Or run directly without installing globally: `npx rubick-ai`)*
+You can also jump directly to a command:
+
+```sh
+node ./bin/rubick.mjs setup-user   # check/install & authenticate gh
+node ./bin/rubick.mjs install      # install skills for Cursor, Claude Code, or Antigravity
+```
+
+*(Optional: run `npm link` inside the repo if you want to invoke `rubick` globally from your local checkout.)*
 
 ## Menu options
 
