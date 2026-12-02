@@ -10,6 +10,19 @@ const REQUIRED_COMPANIONS = {
   deliver: ['review', 'make-pr-green'],
 };
 
+export const CLAUDE_DELIVER_ROLES = [
+  { role: 'explorer (handson only)', defaultModel: 'sonnet', hint: 'Codebase exploration during planning' },
+  { role: 'implementer', defaultModel: 'sonnet', hint: 'Implements the feature' },
+  { role: 'fixer (S findings)', defaultModel: 'sonnet', hint: 'Fixes small review findings' },
+  { role: 'fixer (M+ findings / retries)', defaultModel: 'sonnet', hint: 'Fixes medium/large findings or retries' },
+  { role: 'reviewer', defaultModel: 'opus', hint: 'Independent code review' },
+  { role: 'make-pr-green', defaultModel: 'sonnet', hint: 'Addresses PR feedback and CI failures' },
+];
+
+const CLAUDE_DEFAULT_MODELS = Object.fromEntries(
+  CLAUDE_DELIVER_ROLES.map((entry) => [entry.role, entry.defaultModel])
+);
+
 export function getTargetDir(target) {
   const home = os.homedir();
   if (target === 'cursor') return path.join(home, '.cursor', 'skills');
@@ -74,17 +87,33 @@ export function isSkillInstalled(skillId, target, baseDirs = null) {
   return fs.existsSync(skillMd);
 }
 
-export function transformForClaude(content) {
+export function transformForClaude(content, claudeModels = null) {
   let out = content.replace(/^> \*\*Cursor-only copy:\*\*[^\n]*\r?\n(?:\r?\n)?/m, '');
   out = out.replaceAll('~/.cursor/skills/', '~/.claude/skills/');
 
   out = out.replace(
+    /^\| Role \| Task `model` slug \|\r?\n\|---\|---\|$/m,
+    '| Role | Task `model` | Reasoning effort |\n|---|---|---|'
+  );
+  out = out.replace(
+    /^\| planner \(handson only\) \| you, the chat's own model - no subagent \|$/m,
+    "| planner (handson only) | you, the chat's own model - no subagent | — |"
+  );
+  out = out.replace(
     /^\|\s*(explorer[^|]*|implementer|fixer[^|]*|reviewer|make-pr-green)\s*\|\s*`[^`]+`\s*\|$/gm,
     (_line, role) => {
       const trimmed = role.trim();
-      const model = trimmed.startsWith('reviewer') ? 'opus' : 'sonnet';
-      return `| ${trimmed} | \`${model}\` |`;
+      const defaultModel =
+        CLAUDE_DEFAULT_MODELS[trimmed] ?? (trimmed.startsWith('reviewer') ? 'opus' : 'sonnet');
+      const override = claudeModels?.[trimmed];
+      const model = typeof override === 'string' ? override : (override?.model || defaultModel);
+      const effort = typeof override === 'object' && override?.effort ? override.effort : 'inherit';
+      return `| ${trimmed} | \`${model}\` | \`${effort}\` |`;
     }
+  );
+  out = out.replace(
+    'Pass the slug as the `model` parameter on **every** subagent spawn.',
+    'Pass the `model` (and `effort` when not `inherit`) on **every** subagent spawn.'
   );
 
   out = out.replaceAll('`generalPurpose`', '`general-purpose`');
@@ -235,7 +264,13 @@ export function resolveWithCompanions(selectedIds, availableIds) {
   };
 }
 
-export function installSkills({ targets, selectedSkillIds, allSkills, baseDirs = null }) {
+export function installSkills({
+  targets,
+  selectedSkillIds,
+  allSkills,
+  baseDirs = null,
+  claudeModels = null,
+}) {
   const skillMap = new Map(allSkills.map((s) => [s.id, s]));
   const availableIds = new Set(skillMap.keys());
   const { skillIds, autoAdded } = resolveWithCompanions(selectedSkillIds, availableIds);
@@ -288,7 +323,9 @@ export function installSkills({ targets, selectedSkillIds, allSkills, baseDirs =
       if (transform) {
         const destSkillMd = path.join(destDir, 'SKILL.md');
         const raw = fs.readFileSync(destSkillMd, 'utf8');
-        fs.writeFileSync(destSkillMd, transform(raw), 'utf8');
+        const transformed =
+          target === 'claude' ? transform(raw, claudeModels) : transform(raw);
+        fs.writeFileSync(destSkillMd, transformed, 'utf8');
       }
 
       results.push({

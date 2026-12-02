@@ -4,7 +4,12 @@ import { fileURLToPath } from 'node:url';
 import * as p from '@clack/prompts';
 import pc from 'picocolors';
 import { getGhStatus, runSetupUser } from './setup-user.mjs';
-import { discoverSkills, installSkills, isSkillInstalled } from './skills.mjs';
+import {
+  CLAUDE_DELIVER_ROLES,
+  discoverSkills,
+  installSkills,
+  isSkillInstalled,
+} from './skills.mjs';
 
 const PACKAGE_JSON_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -31,6 +36,85 @@ Usage:
   rubick --version      Print version
   rubick --help         Show this help
 `);
+}
+
+const CLAUDE_MODEL_CHOICES = ['sonnet', 'opus', 'fable', 'haiku', 'inherit'];
+const CLAUDE_EFFORT_CHOICES = ['inherit', 'low', 'medium', 'high', 'xhigh', 'max'];
+
+async function promptClaudeDeliverModels() {
+  const customize = await p.confirm({
+    message:
+      'Customize Claude Code models & reasoning effort per role for deliver? (default: reviewer = opus, others = sonnet, effort = inherit)',
+    initialValue: false,
+  });
+
+  if (p.isCancel(customize)) {
+    return null;
+  }
+  if (!customize) {
+    return {};
+  }
+
+  p.log.info("Planner (handson only) stays on the chat's own model.");
+
+  const models = {};
+  for (const { role, defaultModel, hint } of CLAUDE_DELIVER_ROLES) {
+    const orderedChoices = [
+      defaultModel,
+      ...CLAUDE_MODEL_CHOICES.filter((m) => m !== defaultModel),
+    ];
+    const options = [
+      ...orderedChoices.map((model) => ({
+        value: model,
+        label: model === defaultModel ? `${model} (default)` : model,
+      })),
+      { value: '__custom__', label: 'custom', hint: 'Enter a custom model ID' },
+    ];
+
+    const choice = await p.select({
+      message: `Claude model for ${pc.cyan(role)} (${hint}):`,
+      options,
+      initialValue: defaultModel,
+    });
+
+    if (p.isCancel(choice)) {
+      return null;
+    }
+
+    let selectedModel = choice;
+    if (choice === '__custom__') {
+      const custom = await p.text({
+        message: `Custom model ID for ${pc.cyan(role)}:`,
+        placeholder: defaultModel,
+        validate(value) {
+          if (!value || !value.trim()) {
+            return 'Model ID cannot be empty';
+          }
+        },
+      });
+      if (p.isCancel(custom)) {
+        return null;
+      }
+      selectedModel = custom.trim();
+    }
+
+    const effort = await p.select({
+      message: `Reasoning effort for ${pc.cyan(role)}:`,
+      options: CLAUDE_EFFORT_CHOICES.map((level) => ({
+        value: level,
+        label: level === 'inherit' ? 'inherit (default — use session effort)' : level,
+      })),
+      initialValue: 'inherit',
+    });
+
+    if (p.isCancel(effort)) {
+      return null;
+    }
+
+    models[role] = { model: selectedModel, effort };
+  }
+
+  return models;
 }
 
 async function runInstallSkillsFlow() {
@@ -77,10 +161,19 @@ async function runInstallSkillsFlow() {
     return;
   }
 
+  let claudeModels = null;
+  if (targets.includes('claude') && selectedSkillIds.includes('deliver')) {
+    claudeModels = await promptClaudeDeliverModels();
+    if (claudeModels === null) {
+      return;
+    }
+  }
+
   const { results, autoAdded } = installSkills({
     targets,
     selectedSkillIds,
     allSkills,
+    claudeModels,
   });
 
   if (autoAdded.length > 0) {
