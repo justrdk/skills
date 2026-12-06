@@ -8,6 +8,7 @@ const IGNORED_DIRS = new Set(['node_modules', 'bin', 'src', 'test', 'tests', 'di
 
 const REQUIRED_COMPANIONS = {
   deliver: ['review', 'make-pr-green'],
+  'swarm-deliver': ['review', 'make-pr-green'],
 };
 
 export const CLAUDE_DELIVER_ROLES = [
@@ -145,7 +146,9 @@ export function transformForAntigravity(content) {
   out = out.replace(/^disable-model-invocation:\s*true\r?\n/m, '');
   out = out.replaceAll('~/.cursor/skills/', '~/.gemini/config/skills/');
   out = out.replaceAll('AGENTS.md, CLAUDE.md,', 'AGENTS.md, GEMINI.md, CLAUDE.md,');
-  out = out.replaceAll('`.cursor/rules`', '`.agents/rules`, `.cursor/rules`');
+  if (!out.includes('`.agents/rules`, `.cursor/rules`')) {
+    out = out.replaceAll('`.cursor/rules`', '`.agents/rules`, `.cursor/rules`');
+  }
   out = out.replaceAll('CLAUDE.md, .cursor/rules,', 'CLAUDE.md, .agents/rules, .cursor/rules,');
 
   // Model table.
