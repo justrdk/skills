@@ -33,7 +33,8 @@ node ./bin/rubick.mjs install      # install skills for Cursor, Claude Code, or 
 
 ## Included skills
 
-- **`deliver`** — end-to-end feature delivery from a ticket/issue URL or plain-text task (resolves & waits on dependencies, supports stacked PRs, plans in `handson` or runs unattended in `handsoff`, implements, reviews with a separate model, fixes findings, opens a PR, and drives CI green).
+- **`deliver`** — end-to-end feature delivery from a ticket/issue URL or plain-text task (resolves & waits on dependencies, supports stacked PRs, drafts and independently reviews a plan in both `handson` and `handsoff`, asks for approval only in `handson`, implements, reviews the code with a separate model, fixes findings, opens a PR, and drives CI green).
+- **`swarm-deliver`** — Antigravity-native swarm variant of `deliver` with pinned per-role models (Neon, Hydrogen, Carbon) for exploration, plan review, implementation, code review, fixing, and CI green-driving.
 - **`github-pr-review`** — deep affected-system review of a GitHub PR with automatic approval on zero findings or optional inline review comments.
 - **`make-pr-green`** — unattended PR finisher that resolves valid review comments, diagnoses failing CI checks, handles clean base merges, and pushes fixes until ready.
 - **`review`** — read-only blast-radius code review used standalone (`/review`) or by `deliver`.

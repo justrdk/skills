@@ -55,7 +55,7 @@ async function promptClaudeDeliverModels() {
     return {};
   }
 
-  p.log.info("Planner (handson only) stays on the chat's own model.");
+  p.log.info("Planner stays on the chat's own model.");
 
   const models = {};
   for (const { role, defaultModel, hint } of CLAUDE_DELIVER_ROLES) {

@@ -12,11 +12,11 @@ const REQUIRED_COMPANIONS = {
 };
 
 export const CLAUDE_DELIVER_ROLES = [
-  { role: 'explorer (handson only)', defaultModel: 'sonnet', hint: 'Codebase exploration during planning' },
+  { role: 'explorer', defaultModel: 'sonnet', hint: 'Codebase exploration during planning' },
   { role: 'implementer', defaultModel: 'sonnet', hint: 'Implements the feature' },
   { role: 'fixer (S findings)', defaultModel: 'sonnet', hint: 'Fixes small review findings' },
   { role: 'fixer (M+ findings / retries)', defaultModel: 'sonnet', hint: 'Fixes medium/large findings or retries' },
-  { role: 'reviewer', defaultModel: 'opus', hint: 'Independent code review' },
+  { role: 'reviewer', defaultModel: 'opus', hint: 'Independent plan and code review' },
   { role: 'make-pr-green', defaultModel: 'sonnet', hint: 'Addresses PR feedback and CI failures' },
 ];
 
@@ -97,8 +97,8 @@ export function transformForClaude(content, claudeModels = null) {
     '| Role | Task `model` | Reasoning effort |\n|---|---|---|'
   );
   out = out.replace(
-    /^\| planner \(handson only\) \| you, the chat's own model - no subagent \|$/m,
-    "| planner (handson only) | you, the chat's own model - no subagent | — |"
+    /^\| planner(?: \(handson only\))? \| you, the chat's own model - no subagent \|$/m,
+    "| planner | you, the chat's own model - no subagent | — |"
   );
   out = out.replace(
     /^\|\s*(explorer[^|]*|implementer|fixer[^|]*|reviewer|make-pr-green)\s*\|\s*`[^`]+`\s*\|$/gm,
