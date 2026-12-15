@@ -44,7 +44,7 @@ const CLAUDE_EFFORT_CHOICES = ['inherit', 'low', 'medium', 'high', 'xhigh', 'max
 async function promptClaudeDeliverModels() {
   const customize = await p.confirm({
     message:
-      'Customize Claude Code models & reasoning effort per role for deliver? (default: reviewer = opus, others = sonnet, effort = inherit)',
+      'Customize Claude Code models & reasoning effort per role for deliver? (default: reviewer = opus, others = sonnet, effort = high)',
     initialValue: false,
   });
 
@@ -58,7 +58,7 @@ async function promptClaudeDeliverModels() {
   p.log.info("Planner stays on the chat's own model.");
 
   const models = {};
-  for (const { role, defaultModel, hint } of CLAUDE_DELIVER_ROLES) {
+  for (const { role, defaultModel, defaultEffort, hint } of CLAUDE_DELIVER_ROLES) {
     const orderedChoices = [
       defaultModel,
       ...CLAUDE_MODEL_CHOICES.filter((m) => m !== defaultModel),
@@ -98,13 +98,22 @@ async function promptClaudeDeliverModels() {
       selectedModel = custom.trim();
     }
 
+    const orderedEfforts = [
+      defaultEffort,
+      ...CLAUDE_EFFORT_CHOICES.filter((level) => level !== defaultEffort),
+    ];
     const effort = await p.select({
       message: `Reasoning effort for ${pc.cyan(role)}:`,
-      options: CLAUDE_EFFORT_CHOICES.map((level) => ({
+      options: orderedEfforts.map((level) => ({
         value: level,
-        label: level === 'inherit' ? 'inherit (default — use session effort)' : level,
+        label:
+          level === defaultEffort
+            ? `${level} (default)`
+            : level === 'inherit'
+              ? 'inherit (use session effort)'
+              : level,
       })),
-      initialValue: 'inherit',
+      initialValue: defaultEffort,
     });
 
     if (p.isCancel(effort)) {

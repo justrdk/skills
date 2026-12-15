@@ -12,16 +12,19 @@ const REQUIRED_COMPANIONS = {
 };
 
 export const CLAUDE_DELIVER_ROLES = [
-  { role: 'explorer', defaultModel: 'sonnet', hint: 'Codebase exploration during planning' },
-  { role: 'implementer', defaultModel: 'sonnet', hint: 'Implements the feature' },
-  { role: 'fixer (S findings)', defaultModel: 'sonnet', hint: 'Fixes small review findings' },
-  { role: 'fixer (M+ findings / retries)', defaultModel: 'sonnet', hint: 'Fixes medium/large findings or retries' },
-  { role: 'reviewer', defaultModel: 'opus', hint: 'Independent plan and code review' },
-  { role: 'make-pr-green', defaultModel: 'sonnet', hint: 'Addresses PR feedback and CI failures' },
+  { role: 'explorer', defaultModel: 'sonnet', defaultEffort: 'high', hint: 'Codebase exploration during planning' },
+  { role: 'implementer', defaultModel: 'sonnet', defaultEffort: 'high', hint: 'Implements the feature' },
+  { role: 'fixer (S findings)', defaultModel: 'sonnet', defaultEffort: 'high', hint: 'Fixes small review findings' },
+  { role: 'fixer (M+ findings / retries)', defaultModel: 'sonnet', defaultEffort: 'high', hint: 'Fixes medium/large findings or retries' },
+  { role: 'reviewer', defaultModel: 'opus', defaultEffort: 'high', hint: 'Independent plan and code review' },
+  { role: 'make-pr-green', defaultModel: 'sonnet', defaultEffort: 'high', hint: 'Addresses PR feedback and CI failures' },
 ];
 
 const CLAUDE_DEFAULT_MODELS = Object.fromEntries(
   CLAUDE_DELIVER_ROLES.map((entry) => [entry.role, entry.defaultModel])
+);
+const CLAUDE_DEFAULT_EFFORTS = Object.fromEntries(
+  CLAUDE_DELIVER_ROLES.map((entry) => [entry.role, entry.defaultEffort])
 );
 
 export function getTargetDir(target) {
@@ -106,9 +109,10 @@ export function transformForClaude(content, claudeModels = null) {
       const trimmed = role.trim();
       const defaultModel =
         CLAUDE_DEFAULT_MODELS[trimmed] ?? (trimmed.startsWith('reviewer') ? 'opus' : 'sonnet');
+      const defaultEffort = CLAUDE_DEFAULT_EFFORTS[trimmed] ?? 'high';
       const override = claudeModels?.[trimmed];
       const model = typeof override === 'string' ? override : (override?.model || defaultModel);
-      const effort = typeof override === 'object' && override?.effort ? override.effort : 'inherit';
+      const effort = typeof override === 'object' && override?.effort ? override.effort : defaultEffort;
       return `| ${trimmed} | \`${model}\` | \`${effort}\` |`;
     }
   );
