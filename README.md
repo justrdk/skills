@@ -38,3 +38,4 @@ node ./bin/rubick.mjs install      # install skills for Cursor, Claude Code, or 
 - **`github-pr-review`** — deep affected-system review of a GitHub PR with automatic approval on zero findings or optional inline review comments.
 - **`make-pr-green`** — unattended PR finisher that resolves valid review comments, diagnoses failing CI checks, handles clean base merges, and pushes fixes until ready.
 - **`review`** — read-only blast-radius code review used standalone (`/review`) or by `deliver`.
+- **`promo-video`** — animated vertical promo videos (Reels, Stories, ads) for any product: neural voiceover, motion graphics, real footage on a 3D laptop or phone, captions and synthesized music, styled by a `video-brand/` kit kept in each app's repo. Needs Python 3.12 (or `uv`).

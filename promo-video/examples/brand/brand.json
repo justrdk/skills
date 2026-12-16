@@ -1,0 +1,7 @@
+{
+  "name": "Nova",
+  "language": "es",
+  "cta": { "headline": ["Crea tu cuenta", "de médico."], "button": "Registrarme  →", "url": "nova.example" },
+  "colors": { "primary": "#1668c7", "accent": "#9fd8ff", "background": "#030a18" },
+  "voice": { "name": "es-MX-DaliaNeural", "rate": "+5%" }
+}

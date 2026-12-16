@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Run Python with the skill's venv and mvlib on the path. The work dir (MV_WORK) defaults to $PWD.
+#   cd <work> && <skill>/scripts/mvpy scenes.py stills 2.5
+set -e
+HERE="$(cd "$(dirname "$0")" && pwd)"
+VENV="${MV_VENV:-$HOME/.cache/promo-video/venv}"
+[ -x "$VENV/bin/python" ] || { echo "venv missing: run $HERE/setup.sh" >&2; exit 1; }
+export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
+export MV_WORK="${MV_WORK:-$PWD}"
+exec "$VENV/bin/python" "$@"
